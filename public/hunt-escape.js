@@ -51,6 +51,7 @@ export function huntEscapeFieldProblem(s,player,cards){
  return huntEscapeGroupPossible(cards,s.roles[player],s.options)?'':`Only ${s.roles[player]==='hunt'?'Hunter cards of one rank can build a Pack':'one Prey animal in sequence can build a Path'} while following this spirit.`;
 }
 export function huntEscapeLayoffProblem(s,player,index,cards){
+ if(!cards.length)return 'Choose at least one card to add to the meld.';
  const problem=meldTurnProblem(s,player,cards);if(problem)return problem;
  const role=s.roles[player],old=s.melds[index],ownerCanAdd=old&&!old.closed&&(old.kind==='set'?role==='hunt':role==='escape'&&old.owner===player);
  if(!s.opened[player]||!ownerCanAdd||old.stalkedUntilTurn&&s.turns<old.stalkedUntilTurn||!resolveHuntEscapeMeld([...old.cards,...cards],{role,rules:{...s.options,opening:0}}))return 'Hunt can add to any face-up Party; Escape can add only to your own Path.';
@@ -225,7 +226,7 @@ export function playHuntEscape(state,player,action,{PlayerError,play,fieldAction
   if(action.type==='diversion'){
    if(s.pendingEffect.type!=='diversion'||!['clear','draw'].includes(action.choice))fail('Choose a Diversion.');
    if(action.choice==='clear'){
-    const target=s.melds.find(m=>m.id===action.meldId&&m.owner===player&&m.kind==='run'&&m.stalkedUntilTurn);if(!target)fail('Choose one of your Stalked runs.');delete target.stalkedUntilTurn;delete target.stalkedFrom;s.pendingEffect=null;s.log.push(`${s.names[player]} cleared Stalk from a run.`);
+    const target=s.melds.find(m=>m.id===action.meldId&&m.owner===player&&m.kind==='run'&&m.stalkedUntilTurn);if(!target)fail('Choose one of your Stalked runs.');delete target.stalkedUntilTurn;delete target.stalkedFrom;s.pendingEffect=null;s.log.push(`${s.names[player]} cleared Stalk from a run.`);winNow(s,player);
    }else{if(!replenishStock(s,2,random))fail('There are not two cards left for a Diversion.');hand.push(s.stock.pop(),s.stock.pop());s.bonusDiscard=1;s.pendingEffect=null;s.log.push(`${s.names[player]} took a two-card Diversion and must cleanse one card.`);}
    return s;
   }

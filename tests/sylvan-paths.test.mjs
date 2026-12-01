@@ -71,3 +71,15 @@ test('tiles show true Path lengths and reserve solid borders for a winning route
  assert.match(css,/sylvan-progress-current\{[^}]*border-style:dashed/);
  assert.match(css,/sylvan-progress-complete\{[^}]*border-style:solid/);
 });
+
+test('Diversion awards Escape immediately if clearing Stalk restores a four-plus-four win',()=>{
+ const s=ready();
+ s.melds=[run('stalked',1,4,'toad',0,{stalkedUntilTurn:99}),
+  {id:'rival',owner:1,kind:'set',rank:6,cards:[card(6,'fox'),card(6,'owl')]}];
+ const hare=[5,6,7,8].map(rank=>card(rank));
+ s.hands[0]=[...hare,card(7,'toad'),card(8,'toad')];
+ const before=play(s,0,{type:'meld',ids:hare.map(c=>c.id)});
+ assert.equal(before.winner,null);assert.equal(before.pendingEffect.type,'diversion');
+ const finished=play(before,0,{type:'diversion',choice:'clear',meldId:'stalked'});
+ assert.equal(finished.winner,0);assert.equal(finished.pendingEffect,null);
+});

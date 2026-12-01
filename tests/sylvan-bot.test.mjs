@@ -253,3 +253,25 @@ test('bot diagnostics never copy other players’ names or hidden card identitie
  const encoded=JSON.stringify(huntEscapeBotDecision(s));
  assert.doesNotMatch(encoded,/Rival|stock-secret|opponent-card-secret/);
 });
+
+test('the bot finishes an exact six by using a Joker to bridge to the next natural card',()=>{
+ const joker={id:'wild',rank:0,suit:'joker',joker:true};
+ const s=state([card('h10',10,'hare'),joker,card('f3',3,'fox'),card('o4',4,'owl')],{
+  roles:['escape','hunt'],melds:[run('path',0,'hare',[5,6,7,8])]
+ });
+ const decision=huntEscapeBotDecision(s);
+ assert.equal(decision.action.type,'layoff');
+ assert.deepEqual(new Set(decision.action.ids),new Set(['h10','wild']));
+ assert.ok(decision.availableCounts.immediateWins>0);
+});
+
+test('the bot can extend a winning Hunt Pack with a natural card and a Joker together',()=>{
+ const joker={id:'wild',rank:0,suit:'joker',joker:true};
+ const s=state([card('f5',5,'fox'),joker,card('h3',3,'hare'),card('t4',4,'toad')],{
+  melds:[party('five',0,5,2),party('six',0,6,2),party('seven',0,7,3)]
+ });
+ const decision=huntEscapeBotDecision(s);
+ assert.equal(decision.action.type,'layoff');
+ assert.deepEqual(new Set(decision.action.ids),new Set(['f5','wild']));
+ assert.ok(decision.availableCounts.immediateWins>0);
+});

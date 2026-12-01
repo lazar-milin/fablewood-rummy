@@ -416,6 +416,7 @@ function canLayoff(state,player,meld){
 function extensionGroups(state,player,hand,meld,rules){
  if(!canLayoff(state,player,meld))return[];
  const groups=[],seen=new Set(),role=state.roles[player];
+ const wild=!meld.cards.some(card=>card.joker)?hand.filter(card=>card.joker):[];
  const add=cards=>{
   if(!cards.length||cards.length>hand.length)return;
   const key=cards.map(card=>card.id).sort().join('|');if(seen.has(key))return;
@@ -429,14 +430,15 @@ function extensionGroups(state,player,hand,meld,rules){
   const capacities=suits.map(suit=>Math.max(0,(rules.deckCount||4)-(counts.get(suit)||0)));
   const options=suits.map((suit,index)=>hand.filter(card=>!card.joker&&card.suit===suit&&card.rank===rank).sort((a,b)=>retention(a,hand,role,rules)-retention(b,hand,role,rules)).slice(0,capacities[index]));
   for(let a=0;a<=options[0].length;a++)for(let b=0;b<=options[1].length;b++){
-   if(!a&&!b)continue;
    const first=[],second=[];combinations(options[0],a,cards=>first.push(cards));combinations(options[1],b,cards=>second.push(cards));
-   for(const x of first)for(const y of second)add([...x,...y]);
+   for(const x of first)for(const y of second){
+    const natural=[...x,...y];
+    add(natural);
+    if(a+b<capacities[0]+capacities[1])for(const joker of wild)add([...natural,joker]);
+   }
   }
-  if(!meld.cards.some(card=>card.joker))for(const joker of hand.filter(card=>card.joker))add([joker]);
   return groups;
  }
- const wildAvailable=!meld.cards.some(card=>card.joker)?hand.filter(card=>card.joker):[];
  const suit=meld.suit;
  for(const highAce of [false,true]){
   const values=meld.cards.map(card=>{const rank=cardRank(card);return highAce&&rank===1?14:rank;});
@@ -445,18 +447,24 @@ function extensionGroups(state,player,hand,meld,rules){
   const available=new Map();
   for(const card of hand)if(!card.joker&&card.suit===suit){const value=highAce&&card.rank===1?14:card.rank;if(!available.has(value))available.set(value,[]);available.get(value).push(card);}
   for(const cards of available.values())cards.sort((a,b)=>retention(a,hand,role,rules)-retention(b,hand,role,rules));
-  let left=[];for(let value=min-1;value>=low&&available.has(value);value--)left.push(available.get(value));
-  let right=[];for(let value=max+1;value<=high&&available.has(value);value++)right.push(available.get(value));
-  for(let l=0;l<=left.length;l++)for(let r=0;r<=right.length;r++){
-   if(!l&&!r)continue;
-   const cards=[...left.slice(0,l).map(list=>list[0]),...right.slice(0,r).map(list=>list[0])];add(cards);
-  }
-  for(const joker of wildAvailable){
-   for(const value of [min-1,max+1]){
-    if(value<low||value>high)continue;
-    const cards=[joker,...(value===min-1?left.slice(0,Math.max(0,Math.min(left.length-1,high-min+1))):right.slice(0,Math.max(0,Math.min(right.length-1,max-low+1)))).map(list=>list[0])];
-    add(cards);
+  function extensionsFrom(start,step,end){
+   const choices=[{cards:[],gap:false}],cards=[];
+   let gap=false;
+   for(let value=start;step<0?value>=end:value<=end;value+=step){
+    const card=available.get(value)?.[0];
+    if(card)cards.push(card);
+    else if(wild.length&&!gap)gap=true;
+    else break;
+    choices.push({cards:[...cards],gap});
    }
+   return choices;
+  }
+  const left=extensionsFrom(min-1,-1,low),right=extensionsFrom(max+1,1,high);
+  for(const a of left)for(const b of right){
+   if(a.gap&&b.gap)continue;
+   const cards=[...a.cards,...b.cards];
+   if(!a.gap&&!b.gap)add(cards);
+   for(const joker of wild)add([...cards,joker]);
   }
  }
  return groups;

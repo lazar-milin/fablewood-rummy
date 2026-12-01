@@ -45,6 +45,8 @@ test('a legal extension clears Haunt even on someone else’s Pack',()=>{
  const state=ready();
  state.melds=[pack('theirs',1,9,{haunted:true})];
  state.hands[0]=[card(9,'fox',2),card(3,'hare',2),card(5,'toad',2)];
+ assert.throws(()=>play(state,0,{type:'layoff',index:0,ids:[]}),/Choose at least one card/);
+ assert.equal(state.melds[0].haunted,true);
  const next=play(state,0,{type:'layoff',index:0,ids:[card(9,'fox',2).id]});
  assert.equal(next.melds[0].haunted,undefined);
  assert.equal(next.melds[0].owner,1);
