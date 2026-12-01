@@ -120,6 +120,7 @@ function newDeal(seed=crypto.getRandomValues(new Uint32Array(1))[0]){
 }
 
 async function openGame(id,{push=false}={}){
+ cancelDrag();
  const version=++routeVersion;
  const game=byId.get(id);
  if(!game){state=null;renderCollection();return;}
@@ -150,10 +151,11 @@ function gameProgress(){
 }
 
 function cardButton(pile,index,{fanned=false,offset=0}={}){
- const card=pile.cards[index],clickable=card.faceUp&&(legal.some(move=>move.from===pile.id&&move.index===index)||index===pile.cards.length-1||pile.kind==='pyramid');
+ const card=pile.cards[index],draggable=legal.some(move=>move.from===pile.id&&move.index===index);
+ const clickable=card.faceUp&&(draggable||index===pile.cards.length-1||pile.kind==='pyramid');
  if(!clickable)return `<span class="card sol-card ${card.faceUp?'':'sol-down'}" style="--offset:${offset}" aria-hidden="true">${faceMarkup(card,deck)}${fanned?cornerMarkup(card,deck):''}</span>`;
  const active=eq(selected,{from:pile.id,index}),clued=eq(hint,{from:pile.id,index})||hint?.type==='pair'&&hint.to===pile.id&&hint.targetIndex===index;
- return `<button type="button" class="card sol-card${clued?' sol-hinted':''}" data-card-source="${index}" style="--offset:${offset}" aria-pressed="${active}" aria-label="${cardLabel(card,deck)}">${faceMarkup(card,deck)}${fanned?cornerMarkup(card,deck):''}</button>`;
+ return `<button type="button" class="card sol-card${clued?' sol-hinted':''}" data-card-source="${index}" ${draggable?'data-sol-draggable':''} style="--offset:${offset}" aria-pressed="${active}" aria-label="${cardLabel(card,deck)}">${faceMarkup(card,deck)}${fanned?cornerMarkup(card,deck):''}</button>`;
 }
 function emptySlot(pile){
  const suit=pileSuit(pile);
@@ -189,6 +191,7 @@ function pileMarkup(pile){
 }
 
 function renderBoard(){
+ cancelDrag();
  legal=engine.legalMoves(state);
  const status=engine.gameStatus(state);
  const game=byId.get(state.variant),spider=state.variant.startsWith('spider'),pyramid=state.variant==='pyramid';
@@ -197,7 +200,7 @@ function renderBoard(){
  const foundations=state.piles.filter(p=>p.kind==='foundation');
  const drawPiles=state.piles.filter(p=>p.kind==='stock'||p.kind==='waste'||p.kind==='cell');
  const out=spider?`<p class="sol-cleared-runs">Cleared runs <strong>${countCards('foundation')/13} / 8</strong></p>`:
-  pyramid?`<p class="sol-cleared-runs">Removed cards <strong>${countCards('foundation')}</strong></p>`:
+  pyramid?`<p class="sol-cleared-runs" data-remove-target>Removed cards <strong>${countCards('foundation')}</strong></p>`:
   foundations.map(pileMarkup).join('');
  app.className='sol-game';
  app.innerHTML=`<section class="sol-turn-strip" aria-label="Turn controls"><div class="sol-turn-inner">
@@ -270,7 +273,7 @@ headerOptions.addEventListener('click',event=>{
  }else if(state&&event.target.closest('[data-action="rules"]'))showRules();
 });
 app.addEventListener('click',event=>{
- if(suppressClick){suppressClick=false;return;}
+ if(suppressClick&&event.detail){suppressClick=false;return;}
  const variant=event.target.closest('[data-variant],[data-rule-option]');
  if(variant){
   const family=variant.dataset.variant;
@@ -319,37 +322,118 @@ app.addEventListener('dblclick',event=>{
  if(move)commit(move);
 });
 
+function dropElement(move){
+ if(move.type==='remove')return app.querySelector('[data-remove-target]');
+ const pile=app.querySelector(`[data-pile="${CSS.escape(move.to)}"]`);
+ return move.type==='pair'?pile?.querySelector(`[data-card-source="${move.targetIndex}"]`):pile;
+}
+
+function updateDropTarget(){
+ const element=document.elementFromPoint(drag.x,drag.y);
+ const target=element?drag.targets.find(entry=>entry.element.contains(element)):null;
+ if(target===drag.over)return;
+ drag.over?.element.classList.remove('sol-drop-over');
+ drag.over=target;
+ drag.over?.element.classList.add('sol-drop-over');
+}
+
+function scrollDuringDrag(){
+ if(!drag?.active)return;
+ drag.frame=null;
+ const edge=Math.min(70,innerHeight/8);
+ const step=drag.y<edge?-Math.ceil((edge-drag.y)/5):
+  drag.y>innerHeight-edge?Math.ceil((drag.y-innerHeight+edge)/5):0;
+ if(!step)return;
+ const before=window.scrollY;
+ window.scrollBy(0,step);
+ if(window.scrollY!==before){
+  updateDropTarget();
+  drag.frame=requestAnimationFrame(scrollDuringDrag);
+ }
+}
+
+function startDrag(){
+ const origin=drag.source.closest('[data-pile]');
+ const cards=pileOf(drag.from).cards;
+ const stack=drag.targets[0].move.type==='move'?cards.slice(drag.index):[cards[drag.index]];
+ const width=drag.source.getBoundingClientRect().width;
+ drag.ghost=document.createElement('div');
+ drag.ghost.className='sol-drag-ghost';
+ drag.ghost.setAttribute('aria-hidden','true');
+ drag.ghost.style.width=width+'px';
+ drag.ghost.innerHTML=stack.map((card,i)=>`<span class="card sol-card" style="--ghost-index:${i}">${faceMarkup(card,deck)}${i<stack.length-1?cornerMarkup(card,deck):''}</span>`).join('');
+ document.body.append(drag.ghost);
+ drag.held=Array.from(origin.querySelectorAll('[data-card-source]')).filter(card=>{
+  const index=Number(card.dataset.cardSource);
+  return index>=drag.index&&index<drag.index+stack.length;
+ });
+ drag.held.forEach(card=>card.classList.add('sol-card-held'));
+ drag.targets.forEach(({element})=>element.classList.add('sol-drop-ready'));
+ drag.active=true;
+ app.setPointerCapture(drag.pointer);
+}
+
+function clearDrag(){
+ const current=drag;
+ if(!current)return null;
+ drag=null;
+ if(current.frame!==null)cancelAnimationFrame(current.frame);
+ current.ghost?.remove();
+ current.held?.forEach(card=>card.classList.remove('sol-card-held'));
+ current.targets.forEach(({element})=>element.classList.remove('sol-drop-ready','sol-drop-over'));
+ if(app.hasPointerCapture(current.pointer))app.releasePointerCapture(current.pointer);
+ return current;
+}
+
+app.addEventListener('dragstart',event=>{if(event.target.closest('.sol-table'))event.preventDefault();});
 app.addEventListener('pointerdown',event=>{
+ if(!event.isPrimary||event.button!==0||drag)return;
  suppressClick=false;
- if(!state||event.button!==0)return;
- const target=event.target.closest('[data-card-source]');
- if(!target)return;
- const from=target.closest('[data-pile]').dataset.pile,index=Number(target.dataset.cardSource);
- if(!legal.some(move=>move.from===from&&move.index===index&&move.to))return;
- drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,from,index};
+ if(!state)return;
+ const source=event.target.closest('[data-sol-draggable]');
+ if(!source)return;
+ const from=source.closest('[data-pile]').dataset.pile,index=Number(source.dataset.cardSource);
+ const targets=legal.filter(move=>move.from===from&&move.index===index)
+  .map(move=>({move,element:dropElement(move)})).filter(entry=>entry.element);
+ if(!targets.length)return;
+ const rect=source.getBoundingClientRect();
+ drag={pointer:event.pointerId,state,source,from,index,targets,startX:event.clientX,startY:event.clientY,
+  x:event.clientX,y:event.clientY,grabX:event.clientX-rect.left,grabY:event.clientY-rect.top,frame:null};
 });
 app.addEventListener('pointermove',event=>{
  if(!drag||drag.pointer!==event.pointerId)return;
- if(!drag.active&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>8){
-  drag.active=true;app.setPointerCapture(event.pointerId);
-  const card=pileOf(drag.from).cards[drag.index];
-  drag.ghost=document.createElement('div');drag.ghost.className='card sol-drag-ghost';drag.ghost.innerHTML=faceMarkup(card,deck);
-  document.body.append(drag.ghost);
- }
- if(drag.active)drag.ghost.style.transform=`translate(${event.clientX+10}px,${event.clientY+10}px)`;
+ drag.x=event.clientX;drag.y=event.clientY;
+ if(!drag.active&&Math.hypot(drag.x-drag.startX,drag.y-drag.startY)<7)return;
+ if(!drag.active)startDrag();
+ drag.ghost.style.transform=`translate(${drag.x-drag.grabX}px,${drag.y-drag.grabY}px)`;
+ updateDropTarget();
+ if(drag.frame===null)drag.frame=requestAnimationFrame(scrollDuringDrag);
 });
-function finishDrag(event){
+window.addEventListener('pointerup',event=>{
  if(!drag||drag.pointer!==event.pointerId)return;
- const source=drag;drag=null;source.ghost?.remove();
- if(!source.active||event.type==='pointercancel')return;
- suppressClick=true;
- const target=document.elementFromPoint(event.clientX,event.clientY);
- const destination=target?.closest('[data-pile]'),index=Number(target?.closest('[data-card-source]')?.dataset.cardSource);
- const move=legal.find(item=>eq(source,item)&&item.to===destination?.dataset.pile&&(item.type!=='pair'||item.targetIndex===index));
- if(move)commit(move);
+ if(drag.active){
+  drag.x=event.clientX;drag.y=event.clientY;
+  updateDropTarget();
+  suppressClick=true;
+ }
+ const source=clearDrag();
+ if(source.over&&source.state===state)commit(source.over.move);
+});
+function cancelDrag(){
+ if(clearDrag()?.active)suppressClick=true;
 }
-app.addEventListener('pointerup',finishDrag);
-app.addEventListener('pointercancel',finishDrag);
-window.addEventListener('keydown',event=>{if(event.key==='Escape'&&selected&&!rules.open){selected=null;hint=null;message='';renderBoard();}});
+app.addEventListener('pointercancel',event=>{if(drag?.pointer===event.pointerId)cancelDrag();});
+// Touch starts with implicit capture on the card. Transferring it to the app
+// fires a loss event on the card, which must not cancel the drag.
+app.addEventListener('lostpointercapture',event=>{
+ if(event.target===app&&drag?.pointer===event.pointerId)cancelDrag();
+});
+window.addEventListener('blur',cancelDrag);
+window.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||rules.open)return;
+ cancelDrag();
+ if(selected){selected=null;hint=null;message='';renderBoard();}
+});
+
 window.addEventListener('popstate',()=>openGame(currentRoute()));
 openGame(currentRoute());

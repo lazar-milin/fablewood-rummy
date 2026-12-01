@@ -130,6 +130,7 @@ h1,h2 {font-weight:normal;margin:0;font-family:Alagard,serif;}
  min-height:450px;padding:14px clamp(10px,2vw,27px) 28px;
  border:1px solid var(--line-bright);border-radius:9px;background:#351626e8;
  box-shadow:0 7px 0 #210c1877,inset 0 0 70px #2610205e;
+ user-select:none;
 }
 .sol-toolbar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .sol-status {margin:10px 0 17px;font-size:11px;min-height:1.45em;color:#f4c2c9;}
@@ -156,7 +157,7 @@ h1,h2 {font-weight:normal;margin:0;font-family:Alagard,serif;}
  margin:0;padding:0;border:0;background:transparent;
  border-radius:50%/25%;
 }
-button.sol-card {touch-action:none;}
+button.sol-card[data-sol-draggable] {touch-action:none;cursor:grab;}
 button.sol-card:not(:disabled):hover {filter:brightness(1.08);}
 button.sol-card[aria-pressed="true"]::after,.sol-card.sol-hinted::after,.sol-pile-hint>.sol-slot::after,.sol-pile-hint>.sol-card:last-of-type::after {
  content:"";position:absolute;inset:-1px;z-index:6;pointer-events:none;
@@ -189,12 +190,16 @@ button.sol-slot,button.sol-draw.sol-slot {
 }
 .sol-pyramid-board .sol-pyramid {grid-column:var(--position)/span 2;grid-row:var(--row);width:var(--card-w);}
 .sol-pyramid-board .sol-slot {opacity:0;pointer-events:none;}
-.sol-pyramid-board .sol-pyramid .sol-card {touch-action:manipulation;}
 .sol-pyramid-board .sol-pyramid .forest-card {pointer-events:none;}
 .standard-face.standard-red {--card-bg:#f2d4c5;--card-ink:#8c2434;--card-accent:#e7b4b2;--hi-ring-light:#fff0db;--pattern-ink:#f5d0c6;}
 .standard-face.standard-black {--card-bg:#d5d8e5;--card-ink:#25263b;--card-accent:#c5c9da;--hi-ring-light:#f5eee5;--pattern-ink:#e1dbea;}
 .standard-suit {position:absolute;z-index:4;left:0;right:0;top:6%;font:44cqw/1 Georgia,serif;text-align:center;}
-.sol-drag-ghost {position:fixed;top:0;left:0;z-index:50;width:clamp(45px,7vw,92px);pointer-events:none;opacity:.88;}
+.sol-card-held {opacity:.25;}
+.sol-drop-ready {outline:1px dashed #deb588;outline-offset:3px;border-radius:7px;}
+.sol-card.sol-drop-ready {border-radius:50%/25%;}
+.sol-drop-ready.sol-drop-over {outline:2px solid #ffdc9e;outline-offset:3px;}
+.sol-drag-ghost {position:fixed;top:0;left:0;z-index:50;pointer-events:none;opacity:.92;}
+.sol-drag-ghost .sol-card {position:absolute;top:calc(var(--ghost-index) * clamp(16px,2.8vw,35px));}
 #sol-rules {
  width:min(480px,calc(100% - 28px));max-height:85vh;padding:20px;
  color:var(--ink);background:#3b1e30;border:1px solid var(--line-bright);border-radius:7px;
