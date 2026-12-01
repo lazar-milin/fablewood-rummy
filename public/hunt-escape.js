@@ -1,7 +1,7 @@
 import {SUITS,points} from './engine.js';
 import {huntEscapeBotAction as v5BotAction} from './hunt-escape-bot.js';
 
-export const HUNT_ESCAPE_RULES={variant:'hunt-escape',handSize:9,opening:0,deckCount:4,jokerCount:8,hunterSuits:['fox','owl'],preySuits:['hare','toad']};
+export const HUNT_ESCAPE_RULES={variant:'hunt-escape',handSize:12,opening:0,deckCount:4,jokerCount:8,hunterSuits:['fox','owl'],preySuits:['hare','toad']};
 export const QUENCH_CLEANSES=4;
 const otherRole=role=>role==='hunt'?'escape':'hunt';
 const family=(card,rules)=>card.joker?null:rules.hunterSuits.includes(card.suit)?'hunt':'escape';
@@ -59,10 +59,10 @@ export function huntEscapeLayoffProblem(s,player,index,cards){
 }
 
 export function createHuntEscape(names,options={},random=Math.random){
- const rules={...HUNT_ESCAPE_RULES,...options},deck=Array.from({length:rules.deckCount},(_,copy)=>SUITS.flatMap(suit=>Array.from({length:13},(_,i)=>({id:`${copy}-${suit}-${i+1}`,suit,rank:i+1})))).flat();deck.push(...Array.from({length:rules.jokerCount},(_,i)=>({id:`joker-${i}`,suit:'joker',rank:0,joker:true})));
+ const rules={...HUNT_ESCAPE_RULES,...options,handSize:options.handSize??HUNT_ESCAPE_RULES.handSize},deck=Array.from({length:rules.deckCount},(_,copy)=>SUITS.flatMap(suit=>Array.from({length:13},(_,i)=>({id:`${copy}-${suit}-${i+1}`,suit,rank:i+1})))).flat();deck.push(...Array.from({length:rules.jokerCount},(_,i)=>({id:`joker-${i}`,suit:'joker',rank:0,joker:true})));
  for(let i=deck.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
- const count=rules.handSize??9,hands=names.map(()=>deck.splice(0,count));
- return {names,hands,stock:deck,discard:[],discardPiles:[[],[]],cleanseIndicators:[[],[]],drawState:null,pendingDiscard:null,melds:[],fieldGroups:[],openingAttempt:[],turn:options.first??0,first:options.first??0,stage:'first-discard',turns:0,roles:names.map(()=>null),opened:names.map(()=>false),stalkTracks:names.map(()=>0),discardSurges:names.map(()=>0),hurryDraw:names.map(()=>0),discardRequired:2,skipDiscard:false,pendingTurnEnd:false,winner:null,scores:names.map(()=>0),turnStarted:Date.now(),options:rules,mustOpen:false,mustHand:false,fromCut:false,handUsedJokers:false,openedThisTurn:false,laidOffThisTurn:false,pendingJokers:[],meldedThisTurn:false,pendingEffect:null,log:['Sylvan Trail: each player starts with nine cards and chooses a spirit with the first cleanse.']};
+ const count=rules.handSize,hands=names.map(()=>deck.splice(0,count));
+ return {names,hands,stock:deck,discard:[],discardPiles:[[],[]],cleanseIndicators:[[],[]],drawState:null,pendingDiscard:null,melds:[],fieldGroups:[],openingAttempt:[],turn:options.first??0,first:options.first??0,stage:'first-discard',turns:0,roles:names.map(()=>null),opened:names.map(()=>false),stalkTracks:names.map(()=>0),discardSurges:names.map(()=>0),hurryDraw:names.map(()=>0),discardRequired:2,skipDiscard:false,pendingTurnEnd:false,winner:null,scores:names.map(()=>0),turnStarted:Date.now(),options:rules,mustOpen:false,mustHand:false,fromCut:false,handUsedJokers:false,openedThisTurn:false,laidOffThisTurn:false,pendingJokers:[],meldedThisTurn:false,pendingEffect:null,log:['Sylvan Trail: each player starts with '+count+' cards and chooses a spirit with the first cleanse.']};
 }
 
 function hurryCount(s,player){const value=s.hurryDraw?.[player];return value===true?1:Math.max(0,Number(value)||0);}

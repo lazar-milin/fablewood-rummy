@@ -7,8 +7,23 @@ const c=(rank,suit='fox',copy=0)=>({id:`${copy}-${suit}-${rank}`,rank,suit});
 const ready=(names=['A','B'])=>{const s=createGame(names,{variant:'hunt-escape'},()=>0.37);s.turn=0;s.turns=names.length;s.stage='meld';return s;};
 const play0=(s,type,data={})=>play(s,0,{type,...data});
 
-test('Sylvan Trail deals nine cards, starts with discard-only turns and leaves mixed spirit choices unset',()=>{
- const s=createGame(['Fox','Hare'],{variant:'hunt-escape'},()=>0.4);assert.equal(s.stage,'first-discard');assert.deepEqual(s.hands.map(hand=>hand.length),[9,9]);
+test('Sylvan Trail defaults to twelve cards at all table sizes and announces the actual deal',()=>{
+ for(const seats of [2,3,4,5,6]){
+  const names=Array.from({length:seats},(_,i)=>'Player '+(i+1));
+  const state=createGame(names,{variant:'hunt-escape'},()=>0.4);
+  assert.equal(state.options.handSize,12);
+  assert.deepEqual(state.hands.map(hand=>hand.length),Array(seats).fill(12));
+  assert.match(state.log[0],/starts with 12 cards/);
+ }
+ for(const handSize of [7,14]){
+  const state=createGame(['Fox','Hare'],{variant:'hunt-escape',handSize},()=>0.4);
+  assert.deepEqual(state.hands.map(hand=>hand.length),[handSize,handSize]);
+  assert.ok(state.log[0].includes('starts with '+handSize+' cards'));
+ }
+});
+
+test('Sylvan Trail starts with cleanse-only turns and leaves mixed spirit choices unset',()=>{
+ const s=createGame(['Fox','Hare'],{variant:'hunt-escape'},()=>0.4);assert.equal(s.stage,'first-discard');
  s.hands[0]=[c(2,'fox'),c(4,'hare'),c(3,'owl'),c(5,'toad')];const next=play0(s,'discard',{ids:[c(2,'fox').id,c(4,'hare').id]});assert.equal(next.roles[0],null);assert.equal(next.turn,1);assert.equal(next.stage,'first-discard');
 });
 
