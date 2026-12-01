@@ -183,10 +183,10 @@ body.passing-screen .floating-panel{z-index:8200}
 @media(max-width:650px){.game-screen .playing.movement-game.rummikub-game>.board{grid-template-columns:80px minmax(0,1fr)!important}.rummikub-game .stock-stack{width:72px;min-width:0}}
 
 /* Variant selection uses the same palette and feedback as game modes. */
-.lobby .variant-row button{background:#4a345b;border-color:#8d69a0;color:#f1dff5}
+:is(.lobby .variant-row,.variant-help-tabs) button{background:#4a345b;border-color:#8d69a0;color:#f1dff5}
 .lobby .variant-row button small{color:#bda4cd}
-.lobby .variant-row button.chosen{background:#684778;border-color:#c3a0d7;color:#f1dff5;box-shadow:inset 0 0 0 1px #c3a0d7}
-.lobby .variant-row button:hover:not(:disabled){background:#684c78;color:#f4e2fa;border-color:#c6a2d9}
+:is(.lobby .variant-row,.variant-help-tabs) button.chosen{background:#684778;border-color:#c3a0d7;color:#f1dff5;box-shadow:inset 0 0 0 1px #c3a0d7}
+:is(.lobby .variant-row,.variant-help-tabs) button:hover:not(:disabled){background:#684c78;color:#f4e2fa;border-color:#c6a2d9}
 
 /* Origin sits beside the badge without moving the centered status text. */
 .field-drafts .field-owner{position:absolute;top:50%;left:auto;right:calc(100% + 8px);transform:translateY(-50%);font-size:9px;line-height:1.2;color:#ceb9dc;white-space:nowrap}
@@ -198,18 +198,19 @@ body.passing-screen .floating-panel{z-index:8200}
 /* Variant cards share their widest natural width; shine stays inside the border. */
 .lobby .variant-row{flex-wrap:wrap;gap:18px 26px}
 .variant-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;width:max-content;max-width:100%}
-.lobby .variant-choices button{position:relative;isolation:isolate;overflow:hidden;min-width:0;width:100%;white-space:nowrap}
-.lobby .variant-choices strong{font:24px/1.2 Alagard,serif;margin-bottom:8px}
-.lobby .variant-choices button>*{position:relative;z-index:1}
-.lobby .variant-choices [data-variant="remi51"]{--variant-shine:#d5c38a;--variant-dark:#382600}
-.lobby .variant-choices [data-variant="rummikub"]{--variant-shine:#cb7272;--variant-dark:#3d1010}
-.lobby .variant-choices [data-variant="hunt-escape"]{--variant-shine:#97a977;--variant-dark:#26321a}
-.lobby .variant-choices button.chosen,.lobby .variant-choices button.chosen:hover{color:var(--variant-dark)}
-.lobby .variant-choices button.chosen small{color:var(--variant-dark)}
-.lobby .variant-choices button.chosen::before{content:'';position:absolute;z-index:0;top:-50%;bottom:-50%;left:-60%;width:40%;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--variant-shine) 35%,transparent) 20%,var(--variant-shine) 49%,var(--variant-shine) 51%,color-mix(in srgb,var(--variant-shine) 35%,transparent) 80%,transparent);animation:variant-shine 5s linear infinite}
+:is(.lobby .variant-choices,.variant-help-tabs) button{position:relative;isolation:isolate;overflow:hidden;min-width:0;width:100%;white-space:nowrap}
+:is(.lobby .variant-choices,.variant-help-tabs) strong{font:24px/1.2 Alagard,serif;color:inherit}
+.lobby .variant-choices strong{margin-bottom:8px}
+:is(.lobby .variant-choices,.variant-help-tabs) button>*{position:relative;z-index:1}
+:is(.lobby .variant-choices,.variant-help-tabs) :is([data-variant="remi51"],[data-help-variant="remi51"]){--variant-shine:#d5c38a;--variant-dark:#382600}
+:is(.lobby .variant-choices,.variant-help-tabs) :is([data-variant="rummikub"],[data-help-variant="rummikub"]){--variant-shine:#cb7272;--variant-dark:#3d1010}
+:is(.lobby .variant-choices,.variant-help-tabs) :is([data-variant="hunt-escape"],[data-help-variant="hunt-escape"]){--variant-shine:#97a977;--variant-dark:#26321a}
+:is(.lobby .variant-choices,.variant-help-tabs) button.chosen,:is(.lobby .variant-choices,.variant-help-tabs) button.chosen:hover{color:var(--variant-dark)}
+:is(.lobby .variant-choices,.variant-help-tabs) button.chosen small{color:var(--variant-dark)}
+:is(.lobby .variant-choices,.variant-help-tabs) button.chosen::before{content:'';position:absolute;z-index:0;top:-50%;bottom:-50%;left:-60%;width:40%;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--variant-shine) 35%,transparent) 20%,var(--variant-shine) 49%,var(--variant-shine) 51%,color-mix(in srgb,var(--variant-shine) 35%,transparent) 80%,transparent);animation:variant-shine 5s linear infinite}
 @keyframes variant-shine{from{transform:translateX(0) skewX(-30deg)}to{transform:translateX(500%) skewX(-30deg)}}
 @media(max-width:650px){.variant-choices{grid-template-columns:1fr}.lobby .variant-choices button{white-space:normal}}
-@media(prefers-reduced-motion:reduce){.lobby .variant-choices button.chosen::before{animation:none;left:30%;opacity:.25;transform:skewX(-30deg)}}
+@media(prefers-reduced-motion:reduce){:is(.lobby .variant-choices,.variant-help-tabs) button.chosen::before{animation:none;left:30%;opacity:.25;transform:skewX(-30deg)}}
 /* Keep the pool centered in the same initial field space used by Classic. */
 .game-screen .movement-game.rummikub-game>.board>.piles{justify-content:center}
 
@@ -223,11 +224,22 @@ body.passing-screen .floating-panel{z-index:8200}
 @media(max-width:650px){.game-screen .playing.movement-game.rummikub-game>.board{min-height:410px}}
 
 .lobby .variant-row>p{font:22px/1.25 Alagard,serif}
-.lobby .variant-choices [data-variant="remi51"].chosen :is(strong,small){text-shadow:0 0 3px #e5d59d99,0 0 10px #d5c38a88,0 0 18px #d5c38a44}
+:is(.lobby .variant-choices,.variant-help-tabs) :is([data-variant="remi51"],[data-help-variant="remi51"]).chosen :is(strong,small){text-shadow:0 0 3px #e5d59d99,0 0 10px #d5c38a88,0 0 18px #d5c38a44}
 
-.lobby .variant-choices [data-variant="rummikub"].chosen :is(strong,small){text-shadow:0 0 3px #efaaa999,0 0 10px #d8737388,0 0 18px #d8737344}
-.lobby .variant-choices [data-variant="hunt-escape"].chosen :is(strong,small){text-shadow:0 0 3px #bacb9699,0 0 10px #97a97788,0 0 18px #97a97744}
+:is(.lobby .variant-choices,.variant-help-tabs) :is([data-variant="rummikub"],[data-help-variant="rummikub"]).chosen :is(strong,small){text-shadow:0 0 3px #efaaa999,0 0 10px #d8737388,0 0 18px #d8737344}
+:is(.lobby .variant-choices,.variant-help-tabs) :is([data-variant="hunt-escape"],[data-help-variant="hunt-escape"]).chosen :is(strong,small){text-shadow:0 0 3px #bacb9699,0 0 10px #97a97788,0 0 18px #97a97744}
 .variant-rules-summary p{font-size:11px;line-height:1.7;margin:10px 0}
+
+#header #mode-solitaire {
+ position:relative;display:inline-flex;align-items:center;gap:8px;overflow:hidden;flex:0 0 auto;
+ height:47px;padding:0 12px;border:2px solid #d8878a;border-radius:4px;
+ background:#7b263b;color:#ffe4dc;font:22px/1 Alagard,serif;text-decoration:none;white-space:nowrap;
+ box-shadow:inset 0 0 0 1px #ad5660,0 3px 0 #331522;
+}
+#header #mode-solitaire span{font:13px/1 Woodland,monospace;color:#ffc6be}
+#header #mode-solitaire:hover,#header #mode-solitaire:focus-visible{background:#9b324a;color:#fff1e9}
+body.at-table #header #mode-solitaire{display:none}
+@media(max-width:450px){#header #mode-solitaire{height:39px;padding-inline:8px;font-size:18px}}
 
 .tinkering-slide .variant-rules-summary+.starting-options{margin-top:16px}
 

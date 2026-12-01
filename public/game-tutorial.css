@@ -1,0 +1,189 @@
+.tutorial-launch {
+ display:inline-block;
+ margin:4px 0 10px;
+ padding:7px 12px;
+ border:1px solid #8a9ac9;
+ border-radius:5px;
+ background:#c9daf4;
+ color:#263e66;
+ font:13px Woodland,monospace;
+ text-decoration:none;
+}
+.tutorial-launch:hover,.tutorial-launch:focus-visible {background:#e0ebff;color:#1d3054;}
+.variant-help-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;}
+.variant-help-tabs button {min-height:42px;padding:6px 3px;white-space:nowrap;}
+.variant-help-tabs [role="tab"] strong {font-size:clamp(10px,3.4vw,14px);}
+
+/* Keep the hotseat guide in the game layout so the table stays playable. */
+.game-screen .tutorial-guide.pass-screen {
+ position:relative;
+ inset:auto;
+ z-index:0;
+ display:block;
+ width:100%;
+ box-sizing:border-box;
+ margin:0;
+ color:#f5e8d5;
+ background:#17283f;
+ border-block:1px solid #5a779b;
+}
+.game-screen .tutorial-guide.pass-screen::before {background:#85a8cd;opacity:.16;}
+
+/* Equal side columns keep the instruction centered as controls change. */
+.tutorial-guide.pass-screen .tutorial-guide-inner {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);
+ grid-template-areas:"menu copy actions";
+ align-items:center;
+ gap:.7rem clamp(.5rem,1.4vw,1.2rem);
+ width:100%;
+ max-width:none;
+ box-sizing:border-box;
+ margin:0;
+ padding-inline:clamp(.7rem,1.5vw,1.4rem);
+ padding-block:0;
+ text-align:left;
+}
+.tutorial-chapters {
+ --chapter-row:1.2rem;
+ grid-area:menu;
+ position:relative;
+ display:flex;
+ flex-direction:column;
+ gap:0;
+ align-self:stretch;
+ width:min(100%,17rem);
+ height:100%;
+ min-height:calc(5 * var(--chapter-row));
+ box-sizing:border-box;
+ overflow-y:auto;
+ overscroll-behavior-y:contain;
+ scrollbar-width:none;
+ scroll-snap-type:y proximity;
+ mask-image:linear-gradient(#0005,#000 23%,#000 77%,#0005);
+}
+.tutorial-chapters::-webkit-scrollbar {display:none;}
+.tutorial-chapters::before,.tutorial-chapters::after {
+ content:"";
+ flex:0 0 calc((100% - var(--chapter-row)) / 2);
+}
+.tutorial-chapters button {
+ flex:0 0 var(--chapter-row);
+ box-sizing:border-box;
+ min-height:0;
+ height:var(--chapter-row);
+ margin:0;
+ padding:0 .4rem;
+ border:1px solid transparent;
+ border-radius:.25rem;
+ color:#f5e8d5;
+ background:transparent;
+ box-shadow:none;
+ text-align:left;
+ font:inherit;
+ font-size:clamp(.66rem,1.15vw,.83rem);
+ line-height:1.15;
+ opacity:.72;
+ scroll-snap-align:center;
+}
+.tutorial-chapters button[aria-current="true"] {
+ border-color:#6a8db8;
+ background:#294365;
+ color:#ffe5ad;
+ opacity:1;
+}
+.tutorial-chapters button:hover,.tutorial-chapters button:focus-visible {opacity:1;}
+.tutorial-chapters button[data-chapter-complete]::after {content:"✓";margin-inline-start:.4em;color:#b8e6bf;}
+.tutorial-guide-copy {grid-area:copy;padding-block:.8rem;text-align:center;}
+.tutorial-guide-copy h2 {margin:.2rem 0;font-size:clamp(1.35rem,3vw,1.9rem);line-height:1.15;}
+.tutorial-guide p {margin:.35rem 0;line-height:1.55;}
+.tutorial-guide-copy p {max-width:65ch;margin-inline:auto;}
+.tutorial-guide-copy .tutorial-chapter-progress {margin:.4rem auto 0;color:#d2e1f5;font-size:.72rem;}
+.tutorial-guide-actions,.tutorial-guide-details {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .65rem;}
+.tutorial-guide-actions {grid-area:actions;justify-content:flex-end;min-width:0;gap:8px;}
+.tutorial-guide-actions button {
+ max-width:100%;min-height:2rem;margin:0;padding:.2rem .55rem;font:inherit;font-size:.72rem;
+}
+.tutorial-guide-actions .tutorial-exit {
+ background:#852b39;
+ border-color:#d37d87;
+ color:#ffebeb;
+}
+.tutorial-guide-actions .tutorial-exit:hover {background:#a03443;}
+.tutorial-guide-details {justify-content:center;margin-top:.5rem;font-size:.72rem;}
+.tutorial-guide-details summary {cursor:pointer;color:#ffdcad;}
+.tutorial-guide-details :is([data-open-recap],[data-final-hint]) {margin:0;padding:0;color:#ffdcad;font:inherit;}
+.tutorial-guide-details #final-hint {flex-basis:100%;order:1;}
+.tutorial-guide-details details[open] {width:100%;max-height:16rem;overflow:auto;}
+.tutorial-guide-details details[open] :is(p,h3) {text-align:left;}
+.tutorial-guide-details h3 {margin:.65rem 0 .15rem;font-size:.85rem;}
+
+#modal:has(.tutorial-recap) {background:#17283f;border-color:#5a779b;color:#f5e8d5;}
+.tutorial-recap .eyebrow {color:#b8e6bf;}
+.tutorial-recap h2 {margin-bottom:.95rem;}
+.tutorial-recap h3 {margin:.8rem 0 .2rem;font-size:.85rem;}
+.tutorial-recap p {margin:.2rem 0 .55rem;line-height:1.65;}
+.tutorial-recap-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:1.25rem;}
+
+.tutorial-term--hunt {color:#ff9a9b;}
+.tutorial-term--pack {color:#ffc0a8;}
+.tutorial-term--escape {color:#a9d1ff;}
+.tutorial-term--path {color:#bedbf0;}
+.tutorial-term--fox {color:#ffc18e;}
+.tutorial-term--owl {color:#c5bdfa;}
+.tutorial-term--hare {color:#f1d3b6;}
+.tutorial-term--toad {color:#c6dfa8;}
+.tutorial-term--draw {color:#a8dfd7;}
+.tutorial-term--cleanse {color:#ffbc89;}
+.tutorial-term--joker {color:#f3bcee;}
+.tutorial-term--protected {color:#f6a7b5;}
+.tutorial-term--available,.tutorial-term--arise {color:#b8e6bf;}
+.tutorial-term--hurry {color:#fff0a9;}
+.tutorial-term--blaze {color:#ffd09c;}
+.tutorial-term--quench {color:#a9eaff;}
+.tutorial-term--evoke {color:#e9c4ff;}
+.tutorial-term--stalk {color:#c9baff;}
+.tutorial-term--diversion {color:#c4ded0;}
+.tutorial-term--run {color:#bedbf0;}
+.tutorial-term--set {color:#ffc0a8;}
+.tutorial-term--opening {color:#fff0a9;}
+.tutorial-term--discard {color:#ffbc89;}
+.tutorial-term--deck {color:#a8dfd7;}
+.tutorial-term--play {color:#c6dfa8;}
+
+.game-learning .tutorial-accent {
+ --tutorial-glow-inside:inset 0 0 12px #ff8a42a8,inset 0 0 3px #ffc184;
+ outline:2px solid #ffa454;
+ outline-offset:2px;
+ box-shadow:0 0 8px #ff963ccc,0 0 18px #ff77295c,var(--tutorial-glow-inside);
+}
+/* The glow sits over the artwork so the inside edge shows on a full card face. */
+.game-learning .card.tutorial-accent {position:relative;}
+.game-learning .card.tutorial-accent::after {
+ content:"";
+ position:absolute;
+ inset:1px;
+ z-index:6;
+ border-radius:inherit;
+ box-shadow:var(--tutorial-glow-inside);
+ pointer-events:none;
+}
+.game-learning [data-sylvan-lane].tutorial-accent,.game-learning [data-field-group].tutorial-accent {outline-offset:-2px;}
+.game-learning #copy,.game-learning #timer,.game-learning #undo-settings,.game-learning #rematch {display:none;}
+@media(max-width:850px){
+ .tutorial-guide.pass-screen .tutorial-guide-inner {
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"copy copy" "menu actions";
+  padding-inline:.7rem;
+ }
+ .tutorial-guide-copy {padding-block:.65rem 0;}
+}
+@media(max-width:420px){
+ .tutorial-guide-details {gap:.35rem;}
+ .tutorial-guide-actions button {padding-inline:.35rem;}
+}
+
+/* Keep the hand and highlighted targets within reach while the guide is open. */
+.game-learning .hunt-escape-game .board .meld-area>.melds,
+.game-learning .hunt-escape-game .hunt-field-lanes {min-height:150px;}
+.game-learning .hunt-escape-game .board .meld-area {min-height:208px;}

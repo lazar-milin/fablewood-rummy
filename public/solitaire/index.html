@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#33151f">
+<title>Fablewood Solitaire</title>
+<link rel="icon" href="/art/card-kit/assets/jokers/moon-pixel.svg">
+<link rel="stylesheet" href="/card-art.css">
+<link rel="stylesheet" href="/simple-cards.css?v=hivis-official-3">
+<link rel="stylesheet" href="/solitaire/solitaire.css?v=compact-rules">
+</head>
+<body>
+<header class="sol-header">
+ <div class="sol-heading">
+  <a class="sol-brand" href="/solitaire/index.html"><img src="/art/card-kit/assets/jokers/moon-pixel.svg" alt="">Fablewood Solitaire</a>
+  <h1 id="sol-play-title" tabindex="-1" hidden></h1>
+ </div>
+ <nav class="sol-header-nav" aria-label="Game controls">
+  <div id="sol-header-options"></div>
+  <a class="sol-mode-link" href="/">Rummy <span aria-hidden="true">↗</span></a>
+ </nav>
+</header>
+<main id="solitaire"></main>
+<dialog id="sol-rules" aria-labelledby="sol-rules-title"></dialog>
+<script type="module" src="/solitaire/app.js?v=header-lobby"></script>
+</body>
+</html>
