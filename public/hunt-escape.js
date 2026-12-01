@@ -1,4 +1,5 @@
 import {SUITS,points} from './engine.js';
+import {huntEscapeBotAction as v5BotAction} from './hunt-escape-bot.js';
 
 export const HUNT_ESCAPE_RULES={variant:'hunt-escape',handSize:9,opening:0,deckCount:4,jokerCount:8,hunterSuits:['fox','owl'],preySuits:['hare','toad']};
 export const QUENCH_CLEANSES=4;
@@ -70,7 +71,12 @@ function drawTarget(s,player){const hurried=hurryCount(s,player),base=hurried?Ma
 export function huntEscapeDrawTarget(s,player=s.turn){return drawTarget(s,player);}
 
 function scoreState(s,winner){s.winner=winner;s.scores=s.hands.map((hand,i)=>i===winner?0:(s.opened[i]?hand.reduce((n,c)=>n+points(c),0):100));s.log.push(`${s.names[winner]} wins by ${s.roles[winner]==='hunt'?'Hunt':'Escape'}!`);}
-const liveMelds=s=>s.melds.filter(m=>!m.closed&&(!m.stalkedUntilTurn||s.turns>=m.stalkedUntilTurn));
+export const ESCAPE_PAIR_SIZE=4,ESCAPE_SOLO_SIZE=6;
+const liveMelds=(s,melds=s.melds)=>melds.filter(m=>!m.closed&&(!m.stalkedUntilTurn||s.turns>=m.stalkedUntilTurn));
+export function huntEscapeWinningPaths(s,player,melds=s.melds){
+ const paths=liveMelds(s,melds).filter(m=>m.owner===player&&m.kind==='run'&&m.cards.length>=ESCAPE_PAIR_SIZE);
+ return new Set(paths.map(m=>m.suit)).size>=2?paths:paths.filter(m=>m.cards.length===ESCAPE_SOLO_SIZE);
+}
 // Player tiles show each unblocked Path of four or more at its current length, matching the victory check.
 export function huntEscapePathLengths(s,player){return liveMelds(s).filter(m=>m.owner===player&&m.kind==='run'&&m.cards.length>=4).map(m=>m.cards.length).sort((a,b)=>b-a);}
 function qualifies(s,player){
@@ -79,12 +85,7 @@ function qualifies(s,player){
   const sets=live.filter(m=>m.owner===player&&m.kind==='set'),ranks=new Set(sets.map(m=>m.rank));
   if(ranks.size>=3&&sets.reduce((n,m)=>n+m.cards.length,0)>=9)return true;
  }
- if(role==='escape'){
-  // Paths count only at their current length: exactly six wins alone; otherwise exactly five beside exactly four of the other suit.
-  const runs=live.filter(m=>m.owner===player&&m.kind==='run'),length=m=>m.cards.length;
-  if(runs.some(m=>length(m)===6))return true;
-  if(runs.some(five=>length(five)===5&&runs.some(four=>length(four)===4&&four.suit!==five.suit)))return true;
- }
+ if(role==='escape')return huntEscapeWinningPaths(s,player).length>0;
  return false;
 }
 // Victory is rechecked as soon as melds or the Spirit change, before any special effect of that action.
@@ -119,18 +120,24 @@ function announceTurnEffects(s,player){
  if(nextEffects.length||selfEffects.length)s.turnAnnouncement={sequence:(Number(s.turnAnnouncement?.sequence)||0)+1,player,next,nextEffects,selfEffects};
 }
 function finishTurn(s,player,random=Math.random){
- announceTurnEffects(s,player);s.meldedThisTurn=false;s.pendingEffect=null;s.pendingTurnEnd=false;s.drawState=null;s.discardPicked=false;s.hurryDraw||=s.names.map(()=>0);s.hurryDraw[player]=0;s.turn=(s.turn+1)%s.names.length;s.turns++;s.stage=s.turns<s.names.length?'first-discard':'draw';s.discardSurges||=s.names.map(()=>0);s.discardRequired=s.discardSurges[s.turn]?QUENCH_CLEANSES:2;s.discardSurges[s.turn]=0;s.skipDiscard=false;for(const meld of s.melds)if(meld.stalkedUntilTurn&&s.turns>=meld.stalkedUntilTurn){delete meld.stalkedUntilTurn;delete meld.stalkedFrom;}recycleFleeingPacks(s,s.turn,random);s.turnStarted=Date.now();
+ announceTurnEffects(s,player);s.meldedThisTurn=false;s.pendingEffect=null;s.pendingTurnEnd=false;s.drawState=null;s.discardPicked=false;s.hurryDraw||=s.names.map(()=>0);s.hurryDraw[player]=0;s.turn=(s.turn+1)%s.names.length;s.turns++;s.stage=s.turns<s.names.length?'first-discard':'draw';s.discardSurges||=s.names.map(()=>0);s.discardRequired=s.discardSurges[s.turn]?QUENCH_CLEANSES:2;s.discardSurges[s.turn]=0;s.skipDiscard=false;for(const meld of s.melds)if(meld.stalkedUntilTurn&&s.turns>=meld.stalkedUntilTurn){delete meld.stalkedUntilTurn;delete meld.stalkedFrom;}reopenFleeingPacks(s,s.turn);s.turnStarted=Date.now();
  if(qualifies(s,player))scoreState(s,player);
 }
 
 const CARD_TABLE_MARKS=['as','protected','protectedByEffect','protectedByExposure','discardEffect','discardEffectUntilTurn','pendingDiscard','effectGlow','effectGlowUntil','effectGlowPile','gainedBy'];
 function shuffleStock(s,random){for(let i=s.stock.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[s.stock[i],s.stock[j]]=[s.stock[j],s.stock[i]];}}
-// A Fleeing Pack keeps its Evoker internally and returns to the pool at that player's next turn, before they draw.
-function recycleFleeingPacks(s,player,random){
- const fleeing=s.melds.filter(m=>m.closed&&m.closedBy===player);if(!fleeing.length)return;
- const cards=fleeing.flatMap(m=>m.cards);for(const card of cards)for(const key of CARD_TABLE_MARKS)delete card[key];
- s.melds=s.melds.filter(m=>!fleeing.includes(m));s.stock.push(...cards);shuffleStock(s,random);
- s.log.push(`${fleeing.length===1?'A Fleeing Pack':fleeing.length+' Fleeing Packs'} returned ${cards.length} cards to the pool, which was shuffled.`);
+// Fleeing ends on the Evoker’s next turn, even when somebody else owns the Pack.
+function reopenFleeingPacks(s,player){
+ for(const pack of s.melds){
+  if(!pack.closed||pack.kind!=='set')continue;
+  if(pack.closedBy!==player&&(pack.closedBy!=null||!(pack.evokeReopensOnTurn<=s.turns)))continue;
+  pack.closed=false;pack.haunted=true;delete pack.closedBy;delete pack.evokeReopensOnTurn;
+  s.log.push(s.names[pack.owner]+'’s Fleeing Pack reopened Haunted.');
+ }
+}
+function banishHauntedPack(s,pack,random){
+ for(const card of pack.cards)for(const key of CARD_TABLE_MARKS)delete card[key];
+ s.melds.splice(s.melds.indexOf(pack),1);s.stock.push(...pack.cards);shuffleStock(s,random);
 }
 export function huntEscapeCanDraw(s,count){const recyclable=(s.discardPiles||[]).reduce((total,pile)=>total+Math.max(0,pile.length-1),0);return s.stock.length+recyclable>=count;}
 function replenishStock(s,count,random){
@@ -194,9 +201,17 @@ export function playHuntEscape(state,player,action,{PlayerError,play,fieldAction
  if(s.stage==='first-discard'&&!isFirstTurnDiscard&&!(action.type==='evoke'&&s.pendingEffect?.type==='evoke'))fail('The first turn is for cleansing cards to choose your spirit.');
  if(s.pendingEffect){
   if(action.type==='evoke'&&s.pendingEffect.type==='evoke'){
-   const target=s.melds.find(m=>m.id===action.meldId&&m.kind==='set'&&!m.closed);if(!target)fail('Choose a face-up Pack to close.');target.closed=true;target.closedBy=player;
+   const target=s.melds.find(m=>m.id===action.meldId&&m.kind==='set'&&!m.closed);if(!target)fail('Choose a face-up Pack to Evoke.');
    for(const meld of s.melds)if(meld.stalkedFrom===target.id){delete meld.stalkedUntilTurn;delete meld.stalkedFrom;}
-   s.pendingEffect.remaining--;s.log.push(`${s.names[player]} used Evoke to close ${s.names[target.owner]}’s Pack; its Stalks fade and it no longer counts for Hunt victory.`);
+   s.pendingEffect.remaining--;
+   if(target.haunted){
+    banishHauntedPack(s,target,random);
+    s.log.push(s.names[player]+' used Evoke to banish '+s.names[target.owner]+'’s Haunted Pack into the stock; its Stalks fade.');
+   }else{
+    target.closed=true;target.closedBy=player;
+    s.log.push(s.names[player]+' used Evoke to make '+s.names[target.owner]+'’s Pack Flee; its Stalks fade.');
+   }
+   if(winNow(s,player))return s;
    const morePacks=s.melds.some(m=>m.kind==='set'&&!m.closed);if(s.pendingEffect.remaining>0&&morePacks)return s;
    const endsTurn=s.pendingTurnEnd;s.pendingEffect=null;s.pendingTurnEnd=false;if(endsTurn)finishTurn(s,player,random);return s;
   }
@@ -253,7 +268,7 @@ export function playHuntEscape(state,player,action,{PlayerError,play,fieldAction
   const additions=choices.map((meld,i)=>({...meld,id:`he-${s.turns}-${s.melds.length+i}-${ids[i]}`,owner:player,stalkedUntilTurn:null}));s.melds.push(...additions);for(const c of cards)hand.splice(hand.findIndex(x=>x.id===c.id),1);s.opened[player]=true;s.meldedThisTurn=true;s.log.push(`${s.names[player]} exposed ${additions.length===1?'a meld':additions.length+' melds'}.`);if(winNow(s,player))return s;for(const m of additions)afterExposure(s,player,m);return s;
  }
  if(action.type==='layoff'){
-  const old=s.melds[action.index],cards=find(action.ids),problem=huntEscapeLayoffProblem(s,player,action.index,cards);if(problem)fail(problem);const oldSize=old.cards.length,merged=resolve([...old.cards,...cards],false);old.cards=merged.cards;for(const c of cards)hand.splice(hand.findIndex(x=>x.id===c.id),1);s.meldedThisTurn=true;s.log.push(`${s.names[player]} extended a ${old.kind==='set'?'Party':'Path'}.`);if(winNow(s,player))return s;if(old.kind==='set'&&old.owner===player&&oldSize<merged.cards.length)afterExposure(s,player,old);if(old.kind==='run'&&old.owner===player)afterExposure(s,player,old);return s;
+  const old=s.melds[action.index],cards=find(action.ids),problem=huntEscapeLayoffProblem(s,player,action.index,cards);if(problem)fail(problem);const oldSize=old.cards.length,merged=resolve([...old.cards,...cards],false);old.cards=merged.cards;if(old.kind==='set')delete old.haunted;for(const c of cards)hand.splice(hand.findIndex(x=>x.id===c.id),1);s.meldedThisTurn=true;s.log.push(`${s.names[player]} extended a ${old.kind==='set'?'Pack':'Path'}.`);if(winNow(s,player))return s;if(old.kind==='set'&&old.owner===player&&oldSize<merged.cards.length)afterExposure(s,player,old);if(old.kind==='run'&&old.owner===player)afterExposure(s,player,old);return s;
  }
  if(action.type==='bonus-discard'){
   if(s.bonusDiscard!==1)fail('There is no Diversion cleanse pending.');const cards=find(action.ids);if(cards.length!==1)fail('Choose one card to cleanse for the Diversion.');applyDiscardSpirit(s,player,cards);s.cleanseIndicators=[[],[]];resetPileProtection(s,[0]);recordCleanseIndicator(s,player,cards[0],0);hand.splice(hand.findIndex(c=>c.id===cards[0].id),1);if(cards[0].rank===1&&!cards[0].joker){returnAriseAce(cards[0],hand,0);noteTurnEffect(s,player,'Arisen');s.log.push(`${s.names[player]}’s Arise returned the Ace to hand.`);}else addDiscard(s,0,cards[0]);publishAriseEvent(s,player,hand.filter(card=>card.id===cards[0].id&&card.effectGlow==='arise'));s.bonusDiscard=0;s.log.push(`${s.names[player]} cleansed one card for the Diversion.`);if(winNow(s,player))return s;const effect=applyDiscardEffects(s,player,cards,random,false);if(effect.shouldEndTurn&&!effect.pending)finishTurn(s,player,random);return s;
@@ -264,22 +279,4 @@ export function playHuntEscape(state,player,action,{PlayerError,play,fieldAction
  fail('Unknown Sylvan Trail action.');
 }
 
-export function huntEscapeBotAction(s){
- const p=s.turn,hand=s.hands[p];
- if(s.pendingEffect?.type==='evoke'){const pack=s.melds.find(m=>m.kind==='set'&&!m.closed);return pack?{type:'evoke',meldId:pack.id}:{type:'evoke-pass'};}
- if(s.stage==='first-discard'){
-  const count=s.discardRequired||2,hunter=discardCandidates(hand.filter(c=>s.options.hunterSuits.includes(c.suit)),s),prey=discardCandidates(hand.filter(c=>s.options.preySuits.includes(c.suit)),s),familyCards=hunter.length>=count?hunter:prey.length>=count?prey:discardCandidates(hand,s);return {type:'discard',ids:familyCards.slice(0,count).map(c=>c.id)};
- }
- if(s.pendingEffect?.type==='stalk')return s.pendingEffect.targetIds.length?{type:'stalk',meldId:s.pendingEffect.targetIds[0]}:{type:'stalk-pass'};
- if(s.pendingEffect?.type==='diversion'){const target=s.melds.find(m=>m.owner===p&&m.stalkedUntilTurn);return target?{type:'diversion',choice:'clear',meldId:target.id}:{type:'diversion',choice:'draw'};}
- if(s.bonusDiscard)return {type:'bonus-discard',ids:discardCandidates(hand,s).slice(0,1).map(c=>c.id)};
- if(s.stage==='draw'){const hurries=hurryCount(s,p);if(hurries>=2&&!s.drawState?.drawn&&drawTarget(s,p)===0)return {type:'skip-hurry-draw'};if(hurries){const pile=(s.discardPiles||[]).findIndex(stack=>stack?.at(-1)&&!stack.at(-1).protected);if(pile>=0)return {type:'draw',source:`discard-${pile}`};}return {type:'draw',source:'stock'};}
- if(!s.meldedThisTurn&&s.roles[p]){const role=s.roles[p],candidates=[],keep=s.skipDiscard?0:(s.discardRequired||2);
-  for(let rank=1;rank<=13;rank++){const cards=hand.filter(c=>s.options.hunterSuits.includes(c.suit)&&c.rank===rank);for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++)candidates.push([cards[i],cards[j]]);}
-  for(const suit of s.options.preySuits)for(let start=1;start<=11;start++){const group=Array.from({length:3},(_,i)=>hand.find(c=>c.suit===suit&&c.rank===start+i));if(group.every(Boolean))candidates.push(group);}
-  for(const cards of candidates){if(hand.length-cards.length>=keep&&resolveHuntEscapeMeld(cards,{role,rules:s.options}))return {type:'meld',ids:cards.map(c=>c.id)};}
- }
- if(!s.roles[p]){const hunter=discardCandidates(hand.filter(c=>s.options.hunterSuits.includes(c.suit)),s),prey=discardCandidates(hand.filter(c=>s.options.preySuits.includes(c.suit)),s),familyCards=hunter.length>=2?hunter:prey.length>=2?prey:discardCandidates(hand,s);return {type:'discard',ids:familyCards.slice(0,2).map(c=>c.id)};}
- const count=s.skipDiscard?0:(s.discardRequired||2);return {type:'discard',ids:discardCandidates(hand,s).slice(0,count).map(c=>c.id)};
-}
-function discardCandidates(hand,s){return [...hand].sort((a,b)=>{const need=c=>hand.reduce((n,o)=>n+(o.id!==c.id&&o.suit===c.suit&&Math.abs(o.rank-c.rank)<=2?1:0)+(o.id!==c.id&&o.rank===c.rank?1:0),0);return need(a)-need(b)||b.rank-a.rank;});}
+export const huntEscapeBotAction=s=>v5BotAction(s);

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createGame,play} from '../public/engine.js';
+import {sylvanProgress} from '../public/sylvan-ui.js';
 import {huntEscapePathLengths} from '../public/hunt-escape.js';
 
 const app=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
@@ -34,13 +35,15 @@ test('a seven-card path does not keep qualifying through its former six',()=>{
  assert.equal(next.winner,null);assert.deepEqual(huntEscapePathLengths(next,0),[7]);
 });
 
-test('five-and-four victories use exact current lengths and different suits',()=>{
+test('Escape pairs need two live Paths of four or more in different suits',()=>{
  const wins=melds=>{const state=ready();state.melds=melds;state.hands[0]=[card(8,'toad',3),card(8,'owl',3),card(9,'owl',3)];return play(state,0,{type:'discard',ids:[card(8,'toad',3).id,card(8,'owl',3).id]}).winner===0;};
+ assert.equal(wins([run('four-a',1,4),run('four',1,4,'toad')]),true);
  assert.equal(wins([run('five',1,5),run('four',1,4,'toad')]),true);
  assert.equal(wins([run('five',1,5),run('four',7,10)]),false,'the four must be the other Prey suit');
- assert.equal(wins([run('seven',1,7),run('four',1,4,'toad')]),false,'a seven no longer counts as five');
- assert.equal(wins([run('five',1,5),run('five-b',1,5,'toad')]),false,'a five no longer counts as four');
+ assert.equal(wins([run('seven',1,7),run('four',1,4,'toad')]),true,'a seven can still count as one half of a pair');
+ assert.equal(wins([run('five',1,5),run('five-b',1,5,'toad')]),true,'both Paths may be longer than four');
  assert.equal(wins([run('six',1,6,'hare',0,{stalkedUntilTurn:99})]),false,'a Stalked six does not count');
+ assert.equal(wins([run('four-a',1,4),run('four',1,4,'toad',0,{stalkedUntilTurn:99})]),false,'a Stalked four does not count');
 });
 
 test('becoming Escape with an existing six-card path wins with that cleanse',()=>{
@@ -52,9 +55,19 @@ test('becoming Escape with an existing six-card path wins with that cleanse',()=
  assert.equal(play(hunt,0,{type:'discard',ids:[card(2,'toad',2).id,card(4,'hare',2).id]}).winner,null,'other Spirits do not qualify');
 });
 
-test('player tiles show each path as a blue -X- marker',()=>{
- assert.match(app,/paths=huntEscapePathLengths\(s,player\)/);
- assert.match(app,/\$\{paths\.map\(length=>`<span class="sylvan-track-mark" aria-hidden="true">-\$\{length\}-<\/span>`\)\.join\(''\)\}/);
- assert.doesNotMatch(app,/sylvan-track-mark" aria-hidden="true">[↑→]/);
- assert.match(css,/\.player \.sylvan-track-mark\{color:#7db9ff;/);
+test('tiles show true Path lengths and reserve solid borders for a winning route',()=>{
+ const state=ready();state.melds=[run('solo',1,6),run('spare',7,10)];
+ const progress=()=>sylvanProgress(state,0);
+ assert.match(progress(),/sylvan-path-mark sylvan-progress-current[^>]*>6 of /);
+ assert.doesNotMatch(progress(),/sylvan-progress-complete/);
+ state.winner=0;
+ assert.match(progress(),/sylvan-progress-complete[^>]*>6 of /);
+ assert.doesNotMatch(progress(),/sylvan-progress-complete[^>]*>4 of /);
+ state.melds=[run('a',1,4),run('b',1,4,'toad')];
+ assert.match(progress(),/sylvan-progress-complete[^>]*>4 of .*Hare.*Toad/);
+ state.roles[0]='hunt';state.winner=null;
+ assert.doesNotMatch(progress(),/sylvan-path-mark sylvan-progress-current/);
+ assert.match(app,/sylvan-player-footer/);
+ assert.match(css,/sylvan-progress-current\{[^}]*border-style:dashed/);
+ assert.match(css,/sylvan-progress-complete\{[^}]*border-style:solid/);
 });
