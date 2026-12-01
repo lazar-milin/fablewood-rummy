@@ -1,16 +1,12 @@
+#header-players .sylvan-player .spirit-indicator{padding:2px 4px;border:1px solid currentColor;border-radius:3px;font:12px/1.2 Woodland,monospace;white-space:nowrap}
 .game-screen .playing.movement-game.hunt-escape-game>.board{grid-template-columns:300px minmax(0,1fr)!important;min-height:260px}
 #header-players .player{position:relative;overflow:visible}
-/* The horizontal player strip clips vertical overflow; split the same header height evenly so the spirit badge above and the PLAYING badge below both fit. */
-#header-players{padding:7px 2px!important}
-#header-players .player .spirit-indicator{position:absolute;top:0;left:50%;z-index:3;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;min-height:14px;padding:2px 6px;border:1px solid currentColor;border-radius:3px;font-family:Woodland,monospace;font-size:7px;line-height:1;white-space:nowrap;pointer-events:none}
 #header-players .player .spirit-hunt{color:#ff9a9b;background:#48212c;box-shadow:0 0 8px #db47524d}
 #header-players .player .spirit-escape{color:#a9d1ff;background:#1e304b;box-shadow:0 0 8px #579ce34d}
 .game-screen #header-players .player{transform:none}
 /* Match the spirit labels to the PLAYING badge without changing header geometry. */
 .game-screen #header-players .player{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px!important}
 .game-screen #header-players .player.active:after{top:auto;bottom:-1px;line-height:1.25;padding:3px 8px;border-width:2px}
-#header-players .player .spirit-indicator{min-height:0;padding:3px 8px;border-width:2px;font-size:12px;line-height:1.25}
-@media(max-width:650px){#header-players .player .spirit-indicator{font-size:10px;line-height:1.25}.game-screen #header-players .player.active:after{font-size:10px}}
 .hunt-escape-game .board .meld-area,.hunt-escape-game .board .meld-area>.melds{min-height:260px}
 .hunt-escape-game .hunt-piles{display:flex;flex:0 0 auto;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:2px;min-width:0;padding:0 2px 0 0;border-right:2px dashed #a583b4;border-bottom:0}
 .hunt-escape-game .hunt-pile{display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;min-width:0;padding:0}
@@ -31,10 +27,24 @@
 .hunt-escape-game .hunt-pile .protected-discard-label.special-discard-label{color:#f1a1b1}
 .hunt-escape-game .hunt-pile .cleanse-discard-label.special-discard-label{color:#eee0f4}
 .hunt-escape-game .hunt-pile .face-protected-label{align-self:center;flex:0 0 22px;width:auto;height:22px;min-height:22px;margin-block:4.5px;padding:2px 6px;border:1px dashed #c994ef;border-radius:3px;box-sizing:border-box;background:#24163ddd;color:#e6c5fa;font:8px/1 Woodland,monospace;text-shadow:none;box-shadow:0 0 6px #a957c055}
-.player .sylvan-score-indicators{display:inline-flex;align-items:center;gap:2px;margin-left:3px;vertical-align:middle;font-family:Woodland,monospace;font-size:13px;line-height:1}
-.player .sylvan-party-mark{display:inline-flex;align-items:center;color:#ff9f43}
-.player .sylvan-pack-triangle{display:block;width:14px;height:12px;filter:drop-shadow(0 0 3px #ff9f4366)}
-.player .sylvan-track-mark{color:#7db9ff;font-size:10px;letter-spacing:-.08em;white-space:nowrap;text-shadow:0 0 4px #4f9dff88}
+.game-screen #header-players .player.sylvan-player{justify-content:flex-start;gap:3px;width:max-content!important;min-width:118px;max-width:none;flex:0 0 auto;height:70px;padding:5px 6px 14px!important}
+.game-screen #header-players:has(.sylvan-player-footer){padding-bottom:12px}
+.game-screen #header-players .sylvan-player strong{flex:0 0 auto;height:auto;min-height:0}
+.game-screen #header-players .sylvan-player strong>span{padding-block:2px}
+.game-screen #header-players .player.sylvan-player small,.game-screen #header-players .player.sylvan-player:first-child small{margin:0}
+.game-screen #header-players .sylvan-player.active:after{content:none}
+.sylvan-player-footer{position:absolute;bottom:-.5px;left:50%;transform:translate(-50%,50%);display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.sylvan-playing{padding:2px 4px;border:1px solid #a481bc;border-radius:3px;background:#ddbae9;color:#392746;font:12px/1.2 Woodland,monospace}
+.player .sylvan-score-indicators{display:flex;flex:none;justify-content:center;gap:3px;white-space:nowrap}
+.player .sylvan-pack-progress{color:#e9aaaa}
+.player .sylvan-pack-progress,.player .sylvan-path-mark{padding:1px 2px;border:1px solid transparent;border-radius:3px;white-space:nowrap;text-align:center}
+.player .sylvan-score-indicators .sylvan-progress-current{border-color:currentColor;border-style:dashed}
+.player .sylvan-score-indicators .sylvan-progress-complete{border-style:solid}
+.player .sylvan-pack-progress-1{color:#ff9b9e}
+.player .sylvan-pack-progress-2{color:#ff797f}
+.player .sylvan-pack-progress-3{color:#ff5f69}
+.player .sylvan-path-hare{color:#e6cdb4}
+.player .sylvan-path-toad{color:#c6d6ad}
 .hunt-escape-game .hunt-piles .card,.hunt-escape-game .hunt-piles #draw-stock,.hunt-escape-game .hunt-discard-card{width:96px;height:192px;max-width:96px;flex:0 0 192px;padding:0;overflow:hidden}
 .hunt-escape-game .hunt-discard-card{position:relative;display:block;border:0;background:transparent!important;box-shadow:none}
 .hunt-escape-game .hunt-discard-card>.forest-card{position:absolute;inset:0;width:100%;height:100%}
@@ -69,15 +79,16 @@
 .hunt-escape-game .meld-area{position:relative;isolation:isolate}
 .hunt-escape-game .meld-area>.melds{position:relative;z-index:1}
 .hunt-escape-game .stalk-tracks{position:absolute;inset:0;z-index:2;width:100%;height:100%;overflow:visible;pointer-events:none}
-.hunt-escape-game .stalk-trail-glow{fill:none;stroke:#ba69ff;stroke-width:8;stroke-linecap:round;opacity:.55;filter:blur(5px)}
-.hunt-escape-game .stalk-trail{fill:none;stroke:#e6baff;stroke-width:3;stroke-linecap:round;stroke-dasharray:9 5;filter:drop-shadow(0 0 5px #c26bff)}
+.hunt-escape-game .stalk-trail-guide{fill:none;stroke:none}
+.hunt-escape-game .stalk-trail-glyphs{fill:var(--stalk-color);font:700 9px Woodland,monospace;dominant-baseline:central;filter:drop-shadow(0 0 2px var(--stalk-color))}
 .hunt-escape-game .hunt-meld{display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 10px 10px;position:relative;z-index:3}
 .hunt-escape-game .hunt-meld-indicators{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:7px;pointer-events:none}
-.hunt-escape-game .hunt-meld-type,.hunt-escape-game .hunt-meld-signature,.hunt-escape-game .hunt-stalked-tag{display:inline-flex;align-items:center;min-height:22px;padding:3px 8px;border:1px dashed currentColor;border-radius:4px;font-family:Woodland,monospace;font-size:9px;line-height:1.2;white-space:nowrap}
+.hunt-escape-game .hunt-meld-type,.hunt-escape-game .hunt-meld-signature,.hunt-escape-game .hunt-stalked-tag,.hunt-escape-game .hunt-haunted-tag{display:inline-flex;align-items:center;min-height:22px;padding:3px 8px;border:1px dashed currentColor;border-radius:4px;font-family:Woodland,monospace;font-size:9px;line-height:1.2;white-space:nowrap}
 .hunt-escape-game .hunt-meld-type{color:#bce4a2;background:#24472db8}
 .hunt-escape-game .path-meld .hunt-meld-type{color:#b6d3f1;background:#243550c4}
 .hunt-escape-game .hunt-meld-signature{color:#ead5f0;background:#291936d9}
 .hunt-escape-game .hunt-stalked-tag{color:#e6baff;background:#542774d9;box-shadow:0 0 9px #bd6bffb3}
+.hunt-escape-game .hunt-haunted-tag{color:#d5d1dc;background:#292333;border:1px solid #897990;pointer-events:auto}
 .hunt-escape-game .hunt-meld-type.hunt-fleeing-tag{color:#ff7d7d;background:#4a1820d9;box-shadow:0 0 9px #ff4d5a66}
 .hunt-escape-game .card-origin-effect.origin-blazed{color:#ffd09c;text-shadow:0 0 5px #ff9b50}
 /* The light Returned box needs the Arise badge's own dark chip to keep the effect colour readable. */
@@ -102,7 +113,7 @@
  .hunt-escape-game .hunt-pile small{font-size:8px}
  .hunt-escape-game .hunt-meld .meld-cards .mini-card{width:58px;height:116px}
  .hunt-escape-game .hunt-meld-indicators{gap:4px}
- .hunt-escape-game .hunt-meld-type,.hunt-escape-game .hunt-meld-signature,.hunt-escape-game .hunt-stalked-tag{min-height:19px;padding:2px 5px;font-size:8px}
+ .hunt-escape-game .hunt-meld-type,.hunt-escape-game .hunt-meld-signature,.hunt-escape-game .hunt-stalked-tag,.hunt-escape-game .hunt-haunted-tag{min-height:19px;padding:2px 5px;font-size:8px}
 }
 
 /* The original Sylvan Trail variant gets a small badge that does not affect layout. */

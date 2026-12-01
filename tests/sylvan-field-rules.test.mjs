@@ -18,27 +18,39 @@ function ready(names=['A','B','C']){
 }
 const allCards=s=>[...s.hands.flat(),...s.stock,...s.discardPiles.flat(),...s.melds.flatMap(m=>m.cards)];
 
-test('an Evoked Pack keeps its Evoker internally and recycles at their next turn before the draw',()=>{
+test('a Fleeing Pack reopens Haunted on the Evoker’s next turn; two Evokes banish it',()=>{
  let state=ready();state.melds=[pack('mine',0,7),pack('theirs',1,9),pack('kept',2,4)];state.melds[1].cards.push({...joker,as:{suit:'fox',rank:9}});
- state.hands[0]=[card(13,'fox',2),card(4,'owl',2),card(3,'hare',2)];state.hands[1]=[card(2,'hare',3),card(3,'toad',3),card(5,'hare',3)];state.hands[2]=[card(2,'hare',4),card(3,'toad',4),card(5,'hare',4)];
- state.hands[0].push(card(13,'owl',2));
+ state.hands=[[card(13,'fox',2),card(13,'owl',2),card(3,'hare',2)],[card(2,'hare',3),card(3,'toad',3),card(5,'hare',3)],[card(2,'hare',4),card(3,'toad',4),card(5,'hare',4)]];
  const total=allCards(state).length;
  state=play(state,0,{type:'discard',ids:[card(13,'fox',2).id,card(13,'owl',2).id]});
- assert.equal(state.pendingEffect.remaining,2);
  state=play(state,0,{type:'evoke',meldId:'theirs'});state=play(state,0,{type:'evoke',meldId:'mine'});
  assert.equal(state.turn,1);
  assert.deepEqual(state.melds.filter(m=>m.closed).map(m=>[m.id,m.closedBy,m.owner]),[['mine',0,0],['theirs',0,1]]);
- // Other players' turns leave the Fleeing Packs on the field.
- state.stage='meld';state=play(state,1,{type:'discard',ids:[card(2,'hare',3).id,card(3,'toad',3).id]});
- assert.equal(state.turn,2);assert.equal(state.melds.filter(m=>m.closed).length,2);
- const stockBefore=state.stock.length;
- state.stage='meld';state=play(state,2,{type:'discard',ids:[card(2,'hare',4).id,card(3,'toad',4).id]});
+ for(const seat of [1,2]){
+  assert.equal(state.melds.filter(m=>m.closed).length,2);
+  state.stage='meld';state=play(state,seat,{type:'discard',ids:[card(2,'hare',seat+2).id,card(3,'toad',seat+2).id]});
+ }
  assert.equal(state.turn,0);assert.equal(state.stage,'draw');
- assert.deepEqual(state.melds.map(m=>m.id),['kept'],'both Fleeing Packs leave the field before the Evoker draws');
- assert.equal(state.stock.length,stockBefore+5);
- const recycled=state.stock.find(item=>item.id==='joker-1');assert.ok(recycled);assert.equal(recycled.as,undefined);
+ assert.deepEqual(state.melds.map(m=>[m.id,m.closed,!!m.haunted]),[['mine',false,true],['theirs',false,true],['kept',false,false]]);
+ const stockBefore=state.stock.length;
+ state.stage='meld';state.pendingEffect={type:'evoke',remaining:1};
+ state=play(state,0,{type:'evoke',meldId:'theirs'},()=>0.23);
+ assert.equal(state.stock.length,stockBefore+3);
+ assert.equal(state.melds.some(m=>m.id==='theirs'),false);
+ assert.equal(state.stock.find(item=>item.id==='joker-1').as,undefined);
  assert.equal(allCards(state).length,total);assert.equal(new Set(allCards(state).map(item=>item.id)).size,total);
- assert.ok(state.log.at(-1).includes('2 Fleeing Packs returned 5 cards to the pool'));
+});
+
+test('a legal extension clears Haunt even on someone else’s Pack',()=>{
+ const state=ready();
+ state.melds=[pack('theirs',1,9,{haunted:true})];
+ state.hands[0]=[card(9,'fox',2),card(3,'hare',2),card(5,'toad',2)];
+ assert.throws(()=>play(state,0,{type:'layoff',index:0,ids:[]}),/Choose at least one card/);
+ assert.equal(state.melds[0].haunted,true);
+ const next=play(state,0,{type:'layoff',index:0,ids:[card(9,'fox',2).id]});
+ assert.equal(next.melds[0].haunted,undefined);
+ assert.equal(next.melds[0].owner,1);
+ assert.equal(next.melds[0].cards.length,3);
 });
 
 test('Sylvan drafts must still fit a meld the current Spirit can expose',()=>{

@@ -29,11 +29,10 @@ test('Sylvan meldability badges name the Pack or Path instead of showing points'
  assert.match(app, /\$\{m\?meldableBadge\(m\):group\?'Non meldable':'Building…'\}/);
 });
 
-test('player-tile Pack markers are orange pixel triangles', () => {
- assert.match(app, /<span class="sylvan-party-mark" aria-hidden="true">\$\{PackTriangle\}<\/span>/);
- assert.match(app, /const PackTriangle='<svg class="sylvan-pack-triangle" viewBox="0 0 7 6" shape-rendering="crispEdges"/);
- assert.doesNotMatch(app, /sylvan-party-mark" aria-hidden="true">×/);
- assert.match(css, /\.player \.sylvan-party-mark\{[^}]*color:#ff9f43/);
+test('player-tile Pack milestones use a red scale and keep stable space around the marks', () => {
+ assert.match(css, /\.sylvan-pack-progress-1\{color:#ff9b9e/);
+ assert.match(css, /\.sylvan-pack-progress-3\{color:#ff5f69/);
+ assert.match(css, /\.sylvan-pack-progress,\.player \.sylvan-path-mark\{[^}]*border:1px solid transparent/);
 });
 
 test('the Quenched hand indicator reads exactly as specified and cannot wrap', () => {
@@ -48,5 +47,7 @@ test('turn announcements overlay the table without capturing pointers or taking 
 });
 
 test('the player strip splits its height so the spirit and PLAYING badges both stay inside it', () => {
- assert.match(css, /#header-players\{padding:7px 2px!important\}/);
+ assert.match(css, /\.sylvan-player-footer\{[^}]*bottom:-\.5px;[^}]*transform:translate\(-50%,50%\)/);
+ assert.match(css, /\.sylvan-player \.spirit-indicator\{[^}]*font:12px/);
+ assert.match(css, /\.sylvan-playing\{[^}]*font:12px/);
 });
